@@ -3,10 +3,11 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.services.classifier import classify_email
+from backend.services.decision import build_decision
 
 app = FastAPI(
     title="Email Threat Analyzer API",
-    version="0.3.0"
+    version="0.4.0"
 )
 
 
@@ -39,6 +40,8 @@ def analyze_email(email: EmailRequest):
             body=email.body
         )
 
+        decision = build_decision(results)
+
     except (FileNotFoundError, OSError):
         raise HTTPException(
             status_code=503,
@@ -48,5 +51,6 @@ def analyze_email(email: EmailRequest):
     return {
         "status": "success",
         "message": "Analisis completado mediante IA",
+        "classification": decision,
         "results": results
     }

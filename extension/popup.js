@@ -2,32 +2,37 @@
 const analyzeBtn = document.getElementById("analyzeBtn");
 const status = document.getElementById("status");
 
-const API_URL = "http://127.0.0.1:8000/api/v1/analyze";
+const resultPanel = document.getElementById("resultPanel");
+const emailSubject = document.getElementById("emailSubject");
+const categoryBox = document.getElementById("categoryBox");
+const categoryLabel = document.getElementById("categoryLabel");
+const explanation = document.getElementById("explanation");
 
-status.style.whiteSpace = "pre-line";
+const phishingResult = document.getElementById("phishingResult");
+const spamResult = document.getElementById("spamResult");
+const indicators = document.getElementById("indicators");
+
+const API_URL = "http://127.0.0.1:8000/api/v1/analyze";
 
 analyzeBtn.addEventListener("click", async () => {
     analyzeBtn.disabled = true;
-    status.textContent = "Obteniendo correo de Gmail...";
+    resultPanel.hidden = true;
+    status.textContent = "Obteniendo correo...";
 
+    const controller = new AbortController();
     let timeoutId;
 
     try {
-        // Identificar la pestaña activa
         const [tab] = await chrome.tabs.query({
             active: true,
             currentWindow: true
         });
 
-        if (!tab?.id || !tab.url?.startsWith(
-            "https://mail.google.com/"
-        )) {
-            throw new Error(
-                "Abre un correo en Gmail para analizarlo."
-            );
+        if (!tab?.id ||
+            !tab.url?.startsWith("https://mail.google.com/")) {
+            throw new Error("Abre un correo en Gmail.");
         }
 
-        // Leer el correo abierto
         const execution = await chrome.scripting.executeScript({
             target: { tabId: tab.id },
             files: ["content.js"]
@@ -41,31 +46,19 @@ analyzeBtn.addEventListener("click", async () => {
             );
         }
 
-        // Validar los datos antes de enviarlos
         if (!email.body?.trim()) {
-            throw new Error("El correo no tiene contenido.");
+            throw new Error("El correo esta vacio.");
         }
 
-        if (email.body.length > 50000) {
-            throw new Error(
-                "El correo supera el limite de 50000 caracteres."
-            );
+        if (email.body.length > 50000 ||
+            email.subject.length > 500) {
+            throw new Error("El correo supera el limite permitido.");
         }
 
-        if (email.subject.length > 500) {
-            throw new Error("El asunto es demasiado largo.");
-        }
+        status.textContent = "Analizando con inteligencia artificial...";
 
-        status.textContent = "Analizando correo con IA...";
+        timeoutId = setTimeout(() => controller.abort(), 30000);
 
-        // Evitar solicitudes que permanezcan pendientes
-        const controller = new AbortController();
-
-        timeoutId = setTimeout(() => {
-            controller.abort();
-        }, 30000);
-
-        // Enviar al backend local
         const response = await fetch(API_URL, {
             method: "POST",
             headers: {
@@ -80,45 +73,73 @@ analyzeBtn.addEventListener("click", async () => {
         });
 
         if (!response.ok) {
-            throw new Error(
-                `Error del servidor: HTTP ${response.status}`
-            );
+            throw new Error(`Error HTTP ${response.status}`);
         }
 
-        const result = await response.json();
+        const data = await response.json();
 
         if (
-            result.status !== "success" ||
-            !result.results?.phishing ||
-            !result.results?.spam
+            data.status !== "success" ||
+            !data.classification ||
+            !data.results?.phishing ||
+            !data.results?.spam
         ) {
-            throw new Error(
-                "El servidor devolvio una respuesta inesperada."
-            );
+            throw new Error("Respuesta del servidor no valida.");
         }
 
-        const phishing = result.results.phishing.label;
-        const spam = result.results.spam.label;
+        const classification = data.classification;
+        const categories = {
+            safe: "Seguro",
+            spam: "Spam",
+            possible_threat: "Posible amenaza"
+        };
 
-        status.textContent =
-            "Analisis completado\n\n" +
-            `Asunto: ${email.subject}\n\n` +
-            `Deteccion de phishing: ${phishing}\n` +
-            `Deteccion de spam: ${spam}\n\n` +
-            "Resultados automatizados. " +
-            "No garantizan que el correo sea seguro.";
+        if (!Object.hasOwn(categories, classification.category)) {
+            throw new Error("Categoria desconocida.");
+        }
+
+        emailSubject.textContent = `Asunto: ${email.subject}`;
+
+        categoryBox.className = classification.category;
+        categoryLabel.textContent =
+            categories[classification.category];
+
+        explanation.textContent = classification.explanation;
+
+        phishingResult.textContent =
+            data.results.phishing.label;
+
+        spamResult.textContent =
+            data.results.spam.label;
+
+        indicators.replaceChildren();
+
+        const reported = Array.isArray(classification.indicators)
+            ? classification.indicators
+            : [];
+
+        for (const indicator of reported) {
+            const li = document.createElement("li");
+            li.textContent = String(indicator);
+            indicators.appendChild(li);
+        }
+
+        if (reported.length === 0) {
+            const li = document.createElement("li");
+            li.textContent = "No se reportaron indicadores.";
+            indicators.appendChild(li);
+        }
+
+        resultPanel.hidden = false;
+        status.textContent = "Analisis completado.";
 
     } catch (error) {
         console.error("Error de analisis:", error);
 
-        if (error.name === "AbortError") {
-            status.textContent =
-                "El servidor tardo demasiado en responder.";
-        } else {
-            status.textContent =
-                error.message ||
-                "No se pudo completar el analisis.";
-        }
+        status.textContent =
+            error.name === "AbortError"
+                ? "El servidor tardo demasiado en responder."
+                : error.message || "No se pudo analizar el correo.";
 
     } finally {
         clearTimeout(timeoutId);

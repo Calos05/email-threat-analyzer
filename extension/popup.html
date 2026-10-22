@@ -3,22 +3,61 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
     <title>Email Threat Analyzer</title>
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
     <main class="container">
-        <h1>Email Threat Analyzer</h1>
-        <p>Analiza correos electrónicos para identificar posibles amenazas.</p>
+        <header>
+            <h1>Email Threat Analyzer</h1>
+            <p>
+                Analiza correos electrónicos para
+                identificar posibles amenazas.
+            </p>
+        </header>
 
         <button id="analyzeBtn" type="button">
             Analizar correo
         </button>
 
         <p id="status" role="status">
-            Extensión lista para comenzar.
+            Abre un correo en Gmail para comenzar.
         </p>
+
+        <section id="resultPanel" hidden>
+            <h2>Resultado del análisis</h2>
+
+            <p id="emailSubject"></p>
+
+            <div id="categoryBox">
+                <span id="categoryLabel"></span>
+            </div>
+
+            <h3>Evaluación</h3>
+            <p id="explanation"></p>
+
+            <h3>Resultados individuales</h3>
+
+            <div class="model-row">
+                <span>Phishing</span>
+                <strong id="phishingResult"></strong>
+            </div>
+
+            <div class="model-row">
+                <span>Spam</span>
+                <strong id="spamResult"></strong>
+            </div>
+
+            <h3>Indicadores reportados</h3>
+            <ul id="indicators"></ul>
+
+            <p class="disclaimer">
+                Este análisis automatizado no garantiza
+                que un correo sea seguro.
+            </p>
+        </section>
     </main>
 
     <script src="popup.js"></script>
