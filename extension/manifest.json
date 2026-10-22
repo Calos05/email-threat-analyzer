@@ -1,0 +1,11 @@
+
+{
+  "manifest_version": 3,
+  "name": "Email Threat Analyzer",
+  "version": "0.1.0",
+  "description": "Extensión para el análisis y clasificación de correos electrónicos mediante inteligencia artificial.",
+  "action": {
+    "default_title": "Email Threat Analyzer",
+    "default_popup": "popup.html"
+  }
+}
