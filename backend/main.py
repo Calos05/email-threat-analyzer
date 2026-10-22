@@ -1,17 +1,19 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+
+from backend.services.classifier import classify_email
 
 app = FastAPI(
     title="Email Threat Analyzer API",
-    version="0.1.0"
+    version="0.3.0"
 )
 
 
 class EmailRequest(BaseModel):
-    subject: str = Field(max_length=500)
-    sender: str = Field(max_length=320)
-    body: str = Field(max_length=50000)
+    subject: str = Field(default="", max_length=500)
+    sender: str = Field(default="", max_length=320)
+    body: str = Field(min_length=1, max_length=50000)
 
 
 @app.get("/api/v1/health")
@@ -24,9 +26,27 @@ def health():
 
 @app.post("/api/v1/analyze")
 def analyze_email(email: EmailRequest):
+
+    if not email.body.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="El contenido del correo esta vacio"
+        )
+
+    try:
+        results = classify_email(
+            subject=email.subject,
+            body=email.body
+        )
+
+    except (FileNotFoundError, OSError):
+        raise HTTPException(
+            status_code=503,
+            detail="Los modelos no estan disponibles"
+        )
+
     return {
-        "status": "test",
-        "category": None,
-        "message": "Solicitud recibida correctamente",
-        "indicators": []
+        "status": "success",
+        "message": "Analisis completado mediante IA",
+        "results": results
     }
