@@ -1,6 +1,5 @@
 
 (() => {
-    // Comprobar que estamos en Gmail
     if (window.location.hostname !== "mail.google.com") {
         return {
             success: false,
@@ -8,21 +7,20 @@
         };
     }
 
-    // Obtener el asunto del mensaje
+    // Obtener el asunto
     const subjectElement = document.querySelector("h2.hP");
 
-    // Buscar cuerpos de correos visibles
-    const bodies = [...document.querySelectorAll(".a3s")].filter(
-        element =>
+    // Obtener los cuerpos visibles de los mensajes
+    const bodies = [...document.querySelectorAll(".a3s")]
+        .filter(element =>
             element.getClientRects().length > 0 &&
             element.innerText.trim().length > 0
-    );
+        );
 
     if (!subjectElement || bodies.length !== 1) {
         return {
             success: false,
-            error:
-                "Abre un solo correo de Gmail para realizar la prueba."
+            error: "Abre un solo correo de Gmail para realizar la prueba."
         };
     }
 
@@ -36,9 +34,47 @@
         };
     }
 
+    // Intentar localizar el remitente en el encabezado
+    const messageContainer = bodies[0].closest(".adn");
+
+    if (!messageContainer) {
+        return {
+            success: false,
+            error: "No se pudo identificar el mensaje."
+        };
+    }
+
+    const senderElement =
+        messageContainer.querySelector(".gD[email]");
+
+    if (!senderElement) {
+        return {
+            success: false,
+            error: "No se pudo obtener el remitente."
+        };
+    }
+
+    const sender = (
+        senderElement.getAttribute("email") || ""
+    ).trim();
+
+    const emailPattern =
+        /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+    if (
+        !emailPattern.test(sender) ||
+        sender.length > 320
+    ) {
+        return {
+            success: false,
+            error: "La direccion del remitente no es valida."
+        };
+    }
+
     return {
         success: true,
-        subject: subject,
-        body: body
+        subject,
+        sender,
+        body
     };
 })();

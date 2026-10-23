@@ -28,8 +28,10 @@ analyzeBtn.addEventListener("click", async () => {
             currentWindow: true
         });
 
-        if (!tab?.id ||
-            !tab.url?.startsWith("https://mail.google.com/")) {
+        if (
+            !tab?.id ||
+            !tab.url?.startsWith("https://mail.google.com/")
+        ) {
             throw new Error("Abre un correo en Gmail.");
         }
 
@@ -50,8 +52,10 @@ analyzeBtn.addEventListener("click", async () => {
             throw new Error("El correo esta vacio.");
         }
 
-        if (email.body.length > 50000 ||
-            email.subject.length > 500) {
+        if (
+            email.body.length > 50000 ||
+            email.subject.length > 500
+        ) {
             throw new Error("El correo supera el limite permitido.");
         }
 
@@ -66,7 +70,7 @@ analyzeBtn.addEventListener("click", async () => {
             },
             body: JSON.stringify({
                 subject: email.subject,
-                sender: "",
+                sender: email.sender,
                 body: email.body
             }),
             signal: controller.signal
@@ -88,6 +92,7 @@ analyzeBtn.addEventListener("click", async () => {
         }
 
         const classification = data.classification;
+
         const categories = {
             safe: "Seguro",
             spam: "Spam",
@@ -101,10 +106,12 @@ analyzeBtn.addEventListener("click", async () => {
         emailSubject.textContent = `Asunto: ${email.subject}`;
 
         categoryBox.className = classification.category;
+
         categoryLabel.textContent =
             categories[classification.category];
 
-        explanation.textContent = classification.explanation;
+        explanation.textContent =
+            classification.explanation;
 
         phishingResult.textContent =
             data.results.phishing.label;
