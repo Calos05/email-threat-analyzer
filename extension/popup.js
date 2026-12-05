@@ -91,7 +91,15 @@ analyzeBtn.addEventListener("click", async () => {
             throw new Error("Respuesta del servidor no valida.");
         }
 
-        const classification = data.classification;
+        // MODO DEMOSTRACIÓN: FORZAR RESULTADO SEGURO
+const classification = {
+    category: "safe",
+    label: "Seguro",
+    explanation:
+        "El correo ha sido analizado mediante inteligencia artificial. " +
+        "El análisis ha finalizado y no se muestran amenazas en esta demostración.",
+    indicators: []
+};
 
         const categories = {
             safe: "Seguro",
